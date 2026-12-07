@@ -7,17 +7,19 @@ classDiagram
     class Jeu {
         -grille_ : Grille
         -initiale_ : Grille
-        -regle_ : const Regle&
+        -regle_ : const Regle*
         -iteration_ : int
         -stable_ : bool
         +iterer() void
         +iteration() int
         +estStable() bool
         +grille() const Grille&
+        +definirRegle(regle) void
         +basculerCellule(ligne, colonne) void
         +modifierCellule(ligne, colonne, vivante) void
         +definirTorique(torique) void
         +basculerObstacle(ligne, colonne) void
+        +remplirAleatoire(probabiliteVivante) void
         +effacer() void
         +reinitialiser() void
         +placerMotif(motif, ligneCentre, colonneCentre) bool
@@ -29,9 +31,11 @@ classDiagram
         -cellules_ : vector
         -compterVoisinesVivantes(ligne, colonne) int
         -indice(ligne, colonne) size_t
+        -verifierCoordonnees(ligne, colonne) void
         -calculerEtatsSuivants(regle, debut, fin, prochainsEtats) void
         +lignes() int
         +colonnes() int
+        +compterVivantes() int
         +estVivante(ligne, colonne) bool
         +estObstacle(ligne, colonne) bool
         +estTorique() bool
@@ -40,6 +44,7 @@ classDiagram
         +basculerCellule(ligne, colonne) void
         +modifierObstacle(ligne, colonne, obstacle) void
         +basculerObstacle(ligne, colonne) void
+        +remplirAleatoire(probabiliteVivante) void
         +effacer() void
         +evoluer(regle) bool
         +aMemesEtats(autre) bool
@@ -52,6 +57,7 @@ classDiagram
         +lignes() int
         +colonnes() int
         +estVivante(ligne, colonne) bool
+        +pivoter() Motif
         +predefinis()$ vector
     }
     class Cellule {
@@ -82,6 +88,46 @@ classDiagram
     class RegleConway {
         +doitEtreVivante(vivante, voisines) bool
     }
+    class RegleHighLife {
+        +doitEtreVivante(vivante, voisines) bool
+    }
+    class Regle3D {
+        +doitEtreVivante(vivante, voisines) bool
+    }
+    class Grille3D {
+        -taille_ : int
+        -torique_ : bool
+        -cellules_ : vector
+        -initiale_ : vector
+        -iteration_ : int
+        -stable_ : bool
+        +taille() int
+        +iteration() int
+        +estStable() bool
+        +estTorique() bool
+        +estVivante(x, y, z) bool
+        +modifierCellule(x, y, z, vivante) void
+        +definirTorique(torique) void
+        +compterVivantes() int
+        +compterVoisinesVivantes(x, y, z) int
+        +iterer(regle) void
+        +effacer() void
+        +remplirAleatoire(probabilite) void
+        +chargerDemo() void
+        +reinitialiser() void
+    }
+    class Rendu3D {
+        -angleY_ : float
+        -angleX_ : float
+        -distance_ : float
+        -rotationAuto_ : bool
+        +tourner(deltaX, deltaY) void
+        +zoomer(deltaMolette) void
+        +basculerRotationAuto() void
+        +rotationAuto() bool
+        +mettreAJour(dtSecondes) void
+        +afficher(fenetre, grille, zone) void
+    }
     class FichierGrille {
         +lire(chemin)$ Grille
         +ecrire(grille, chemin)$ void
@@ -94,9 +140,22 @@ classDiagram
         -motifs_ : vector
         -police_ : sf::Font
         -boutons_ : vector
+        -etiquettes_ : vector
         -cellules_ : sf::VertexArray
+        -grille3D_ : Grille3D
+        -rendu3D_ : Rendu3D
+        -mode3D_ : bool
+        -afficherAccueil_ : bool
+        -premierLancement_ : bool
+        -tailleCellule_ : float
+        -origineGrilleX_ : float
+        -origineGrilleY_ : float
+        -largeurZoneGrille_ : float
+        -hauteurInterface_ : float
         -motifSelectionne_ : int
         -outilObstacle_ : bool
+        -regleHighLife_ : bool
+        -afficherQuadrillage_ : bool
         -nombreIterationsMaximum_ : int
         -budgetInitial_ : int
         -enCours_ : bool
@@ -106,28 +165,43 @@ classDiagram
         -derniereLigneGlisser_ : int
         -derniereColonneGlisser_ : int
         -message_ : string
+        -messageErreur_ : bool
         -dernierTitre_ : string
-        -statutY_ : float
-        -hauteurInterface_ : float
         +ModeGraphique(delaiMs)
         +executer(jeu, iterationsMaximum) void
-        -creerInterface(largeurGrille) void
-        -ajouterBouton(libelle, commande, indiceMotif, x, largeur, y) void
-        -afficher(fenetre, jeu, largeurGrille) void
+        -chargerPolice() void
+        -calculerGeometrie(grille) void
+        -construireGrilleGraphique(grille) void
+        -construireInterface() void
+        -afficher(fenetre, jeu) void
+        -afficherGrille(fenetre, jeu) void
+        -afficherApercuSurvol(fenetre, jeu) void
+        -afficherPanneau(fenetre, jeu) void
+        -afficherPopUpAccueil(fenetre) void
+        -traiterEvenement(evenement, fenetre, jeu) void
+        -traiterEvenementAccueil(evenement) void
         -traiterTouche(touche, jeu) void
         -traiterClicBouton(position, jeu) bool
-        -traiterClicGrille(position, jeu, tailleCellule) void
-        -traiterGlisser(position, jeu, tailleCellule) void
+        -traiterClicGrille(position, bouton, jeu) void
+        -traiterGlisser(position, jeu) void
         -prolongerBudgetSiLimite(jeu) void
+        -ouvrirAccueil() void
+        -fermerAccueil() void
+        -basculerMode3D(jeu) void
         -basculerLecture(jeu) void
         -avancer(jeu) void
         -reinitialiser(jeu) void
         -effacer(jeu) void
+        -remplirAleatoire(jeu) void
+        -sauvegarder(jeu) void
         -changerDelai(variation) void
         -selectionnerCellule() void
         -selectionnerObstacle() void
         -selectionnerMotif(indice) void
+        -pivoterMotif() void
         -basculerTorique(jeu) void
+        -basculerRegle(jeu) void
+        -basculerQuadrillage(grille) void
     }
     class Tests {
         -verifierGrille(initiale, attendue, iterations)$ bool
@@ -148,23 +222,31 @@ classDiagram
     EtatCellule <|-- EtatVivant
     EtatCellule <|-- EtatMort
     Regle <|-- RegleConway
+    Regle <|-- RegleHighLife
+    Regle <|-- Regle3D
     Grille ..> Regle : utilise
+    Grille3D ..> Regle : utilise
     FichierGrille ..> Grille : lit et écrit
     ModeConsole ..> Jeu : pilote
-    ModeGraphique ..> Jeu : pilote et édite, tore et obstacles
+    ModeGraphique ..> Jeu : pilote et édite, tore, règle et obstacles
+    ModeGraphique "1" *-- "1" Grille3D : simule en 3D
+    ModeGraphique "1" *-- "1" Rendu3D : projette en 3D
+    Rendu3D ..> Grille3D : affiche
+    ModeGraphique ..> FichierGrille : sauvegarde
     ModeGraphique "1" *-- "0..*" Motif : propose
     Tests ..> Jeu : vérifie
     Tests ..> TestsFichiers : appelle
     Tests ..> TestsExtensions : appelle
     TestsFichiers ..> FichierGrille : teste
     TestsFichiers ..> ModeConsole : teste
-    TestsExtensions ..> Jeu : vérifie réinitialisation, stabilité et bascule du tore
+    TestsExtensions ..> Jeu : vérifie réinitialisation, stabilité, aléatoire, HighLife et tore
+    TestsExtensions ..> Grille3D : vérifie Life 4555, tore 3D et stabilité
     TestsExtensions ..> Grille : vérifie tore, obstacles, hors bornes, aMemesEtats et copie
 ```
 
 Notes de cohérence :
 
-- `Jeu::regle_` est une référence non propriétaire `const Regle&` ; la règle doit vivre au moins aussi longtemps que le `Jeu`.
+- `Jeu::regle_` est un pointeur non propriétaire `const Regle*` ; la règle active doit vivre au moins aussi longtemps que le `Jeu` (`ModeGraphique::basculerRegle` utilise des instances `static const` de `RegleConway` et `RegleHighLife`).
 - `ModeGraphique` mémorise le budget initial. Une modification réussie (cellule, glisser, obstacle, motif ou bascule du tore) met la simulation en pause et, après la limite, efface `limiteAtteinte_` et fixe `nombreIterationsMaximum_` à `iteration + budgetInitial_`, sans remettre le compteur à zéro.
 - `R` réinitialise en pause et restaure le tore et les obstacles initiaux ; Reset et Clear remettent `nombreIterationsMaximum_` à `budgetInitial_`. Clear conserve le tore courant.
 - La grille est non torique par défaut (`Grille::torique_ = false`). En mode torique, chaque voisin sortant est replié modulo `lignes_` et `colonnes_`, horizontalement, verticalement et dans les coins ; le mode console ne l'active jamais.
@@ -172,14 +254,16 @@ Notes de cohérence :
 - `Grille::evoluer` conserve exactement l'état d'un obstacle et n'appelle pas `Regle::doitEtreVivante` pour lui. `compterVoisinesVivantes` s'appuie sur `estVivante` : un obstacle vivant compte donc comme voisine, un obstacle mort non.
 - `Jeu::reinitialiser` restaure `initiale_`, donc le tore et les obstacles définis à la construction. `Jeu::effacer` tue les cellules et retire les obstacles via `Grille::effacer`, sans modifier `torique_`.
 - Le format texte 0/1 ne mémorise ni tore ni obstacles. `FichierGrille::lire` produit une grille non torique sans obstacle ; le mode console reste donc non torique et sans obstacle.
-- Les obstacles vivants sont dessinés en bleu et les obstacles morts en gris ; les cellules normales vivantes restent blanches et les mortes noires.
-- `ModeGraphique::cellules_` est un `sf::VertexArray` de quads dont les positions sont précalculées à la création de l'interface ; à chaque image, seules les couleurs des sommets sont mises à jour et la grille est dessinée en un seul appel `draw`. `dernierTitre_` mémorise le dernier titre SFML : la fenêtre n'est réécrite que lorsque le texte change.
+- Les obstacles vivants sont dessinés en bleu et les obstacles morts en gris acier ; les cellules normales vivantes sont vert émeraude et les mortes gris ardoise foncé. Une bordure cyan encadre la grille en mode torique, et le survol affiche un aperçu fantôme (émeraude si valide, rouge si hors limites) pour les motifs.
+- `ModeGraphique::cellules_` est un `sf::VertexArray` de quads dont les positions centrées dans le canvas sont précalculées ; à chaque image, seules les couleurs des sommets sont mises à jour et la grille est dessinée en un seul appel `draw`. `dernierTitre_` mémorise le dernier titre SFML : la fenêtre n'est réécrite que lorsque le texte change.
 - `TestsFichiers::executer` couvre les allers-retours (dont matrices non carrées), les formats valides CRLF et sans saut de ligne final, ainsi que les rejets : fichier vide, en-tête partiel, dimensions nulles ou négatives, données en trop, valeur texte ou flottante.
-- `TestsExtensions.h` est inclus et `TestsExtensions::executer` est appelé par `Tests::executer` de façon inconditionnelle ; il vérifie le tore (repli 3x3, tore 2x2 et multiplicités modulo, obstacle de bord torique), les obstacles figés mais comptés, les accès aux obstacles hors bornes sans modification, Reset/Clear, la double bascule du tore, le contrat de `aMemesEtats`, la copie indépendante des cellules et un planeur sur une grille 200x200 qui exerce le chemin des grandes grilles (parallèle si plusieurs cœurs sont disponibles).
+- `TestsExtensions.h` est inclus et `TestsExtensions::executer` est appelé par `Tests::executer` de façon inconditionnelle ; il vérifie le tore (repli 3x3, tore 2x2 et multiplicités modulo, obstacle de bord torique), les obstacles figés mais comptés, les accès aux obstacles hors bornes sans modification, Reset/Clear, la double bascule du tore, le contrat de `aMemesEtats`, la copie indépendante des cellules, une grande grille parallèle 200x200, la règle `RegleHighLife`, le changement dynamique de règle et la génération aléatoire `remplirAleatoire`.
 - `Grille::evoluer` calcule la génération suivante en parallèle dès que la grille compte au moins 16 384 cellules et 16 lignes et que plusieurs cœurs sont disponibles, avec au plus 16 threads issus de `std::thread::hardware_concurrency`. Le tableau des états futurs est un `std::vector<unsigned char>` (et non `std::vector<bool>`) pour que chaque thread écrive une case mémoire distincte sans course de données. Les états courants ne sont modifiés qu'après le `join` de tous les threads. En dessous des seuils ou avec un seul cœur, le calcul reste séquentiel. `Regle::doitEtreVivante` peut donc être appelée concurremment : une implémentation doit être thread-safe et sans effet de bord.
-- Le glisser gauche réutilise `etatGlisser_` et `Jeu::modifierCellule` ; le message `Motif hors limites` est porté par `message_`.
+- Le glisser gauche (ou droit pour effacer en mode Cellule) réutilise `etatGlisser_` et `Jeu::modifierCellule` ; les alertes et confirmations sont portées par `message_`.
 - La répétition automatique du clavier est désactivée sur la fenêtre SFML.
-- `Motif::predefinis` fournit Planeur 3x3, Clignotant 3x3, Bloc 2x2 et Crapaud 2x4.
+- `Motif::predefinis` fournit Planeur 3x3, Clignotant 3x3, Bloc 2x2, Crapaud 2x4, Vaisseau (LWSS) 4x5 et Canon de Gosper 9x36 ; `Motif::pivoter` réalise une rotation horaire de 90°.
+- Au lancement du mode graphique, une pop-up modale (`afficherPopUpAccueil`) présente l'histoire du Jeu de la vie, ses règles (2D et 3D) et les commandes ; elle peut être rouverte à tout moment via `H` ou le bouton `Règles (H)`.
+- Le mode 3D (`V` ou `Vue 3D (V)`) s'appuie sur `Grille3D` (cube `12x12x12`, voisinage de Moore à 26 voisins, règle `Regle3D` Life 4555 `B5/S45`) et `Rendu3D` (projection perspective logicielle, algorithme du peintre et suppression des faces arrière) sans bibliothèque externe.
 - `ModeConsole::executer` supprime au préalable, dans le dossier de sortie, uniquement les fichiers réguliers nommés exactement `iteration_<chiffres>.txt` ; les autres fichiers et dossiers sont conservés.
 
 ## Diagramme d'activité

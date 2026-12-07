@@ -15,3 +15,16 @@ public:
     bool doitEtreVivante(bool estActuellementVivante,
                          int nombreVoisinesVivantes) const override;
 };
+
+class RegleHighLife final : public Regle {
+public:
+    bool doitEtreVivante(bool estActuellementVivante,
+                         int nombreVoisinesVivantes) const override;
+};
+
+// Règle 3D classique de Carter Bays (Life 4555 : B5 / S45).
+class Regle3D final : public Regle {
+public:
+    bool doitEtreVivante(bool estActuellementVivante,
+                         int nombreVoisinesVivantes) const override;
+};

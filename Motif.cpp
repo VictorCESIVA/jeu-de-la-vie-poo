@@ -51,6 +51,23 @@ bool Motif::estVivante(int ligne, int colonne) const {
     return cellules_.at(ligne).at(colonne) == 1;
 }
 
+Motif Motif::pivoter() const {
+    const int nbLignes = lignes();
+    const int nbColonnes = colonnes();
+    std::vector<std::vector<int>> matrice(
+        static_cast<std::size_t>(nbColonnes),
+        std::vector<int>(static_cast<std::size_t>(nbLignes), 0));
+
+    for (int l = 0; l < nbLignes; ++l) {
+        for (int c = 0; c < nbColonnes; ++c) {
+            matrice[static_cast<std::size_t>(c)]
+                   [static_cast<std::size_t>(nbLignes - 1 - l)] = cellules_[l][c];
+        }
+    }
+
+    return Motif(nom_, matrice);
+}
+
 std::vector<Motif> Motif::predefinis() {
     return {
         Motif("Planeur", {
@@ -70,6 +87,23 @@ std::vector<Motif> Motif::predefinis() {
         Motif("Crapaud", {
             {0, 1, 1, 1},
             {1, 1, 1, 0}
+        }),
+        Motif("Vaisseau", {
+            {0, 1, 0, 0, 1},
+            {1, 0, 0, 0, 0},
+            {1, 0, 0, 0, 1},
+            {1, 1, 1, 1, 0}
+        }),
+        Motif("Canon", {
+            {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0},
+            {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,0,0,0},
+            {0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,1,1},
+            {0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,1,1},
+            {1,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
+            {1,1,0,0,0,0,0,0,0,0,1,0,0,0,1,0,1,1,0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,0,0,0},
+            {0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0},
+            {0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
+            {0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0}
         })
     };
 }

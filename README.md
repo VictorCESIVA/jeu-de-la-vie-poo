@@ -4,13 +4,19 @@
 
 Implémentation C++17 du jeu de la vie de John Conway, avec un mode console et un mode graphique SFML.
 
-![Aperçu du mode graphique](docs/capture.png)
+![Aperçu du mode graphique 2D](docs/capture.png)
+
+![Aperçu du mode 3D](docs/capture_3d.png)
 
 ## Fonctionnalités
 
+- Fenêtre d'accueil au lancement résumant l'histoire, l'intérêt et les règles du Jeu de la vie (rouvrable avec `H`).
 - Modes console (écriture des itérations dans `<entrée>_out`) et graphique SFML interactif.
-- Grille torique, cellules obstacles et quatre motifs prédéfinis plaçables.
-- Calcul parallèle de la génération suivante sur les grandes grilles.
+- Mode de jeu **3D** (`V`) sur un cube `12 x 12 x 12` avec la règle **Life 4555** (`B5 / S45`), rotation à la souris, zoom à la molette et rendu perspective temps réel.
+- Grille torique (2D et 3D), cellules obstacles, génération aléatoire et sauvegarde vers `sauvegarde.txt`.
+- Six motifs prédéfinis plaçables avec aperçu au survol et rotation à 90° (`Planeur`, `Clignotant`, `Bloc`, `Crapaud`, `Vaisseau`, `Canon`).
+- Trois implémentations polymorphes de `Regle` : `RegleConway` (B3/S23), `RegleHighLife` (B36/S23) et `Regle3D` (B5/S45).
+- Calcul parallèle de la génération suivante sur les grandes grilles 2D.
 - Tests unitaires intégrés, exécutés par `make test`.
 
 ## Environnement et compilation
@@ -48,7 +54,7 @@ Le binaire embarque alors le chemin de recherche des bibliothèques (`-rpath`) e
 
 ## Fichier d'entrée
 
-La première ligne contient le nombre de lignes puis le nombre de colonnes. Les lignes suivantes contiennent uniquement des `0` (mort) et des `1` (vivant). Le fichier `exemple.txt` reprend l'exemple du sujet. Ce format ne mémorise que les états : le mode torique et les obstacles sont des réglages de session qui ne sont pas enregistrés ; un nouveau lancement à partir d'un fichier repart d'une grille non torique et sans obstacle.
+La première ligne contient le nombre de lignes puis le nombre de colonnes. Les lignes suivantes contiennent uniquement des `0` (mort) et des `1` (vivant). Le fichier `exemple.txt` reprend l'exemple du sujet, et `demo.txt` fournit une grille `35 x 55` prête pour la démonstration graphique avec un canon à planeurs de Gosper. Ce format ne mémorise que les états : le mode torique et les obstacles sont des réglages de session qui ne sont pas enregistrés ; un nouveau lancement à partir d'un fichier repart d'une grille non torique et sans obstacle.
 
 ## Mode console
 
@@ -61,32 +67,41 @@ Le dernier argument est le nombre maximal d'itérations ; il vaut 100 par défau
 ## Mode graphique
 
 ```bash
-./jeu_de_la_vie exemple.txt graphique 100 500
+./jeu_de_la_vie demo.txt graphique 80 1000
 ```
 
 Les arguments sont le délai initial entre deux itérations en millisecondes et le nombre maximal d'itérations. Leurs valeurs par défaut sont 100 ms et 1000 itérations. Le délai initial doit être au moins 10 ms ; une valeur inférieure est refusée au lancement. Les raccourcis `+` et `-` bornent ensuite le délai entre 10 et 2000 ms.
 
-La barre latérale permet de contrôler la simulation et de choisir un outil d'édition :
+Le panneau latéral regroupe les contrôles par sections (`Simulation`, `Grille`, `Outils`, `Motifs`, `Légende`) et affiche une carte de statistiques (itération, cellules vivantes, délai, dimensions) :
 
 | Action | Raccourci |
 |---|---|
+| Basculer entre la vue 2D et la vue 3D | `V` |
+| Afficher / fermer la fenêtre Histoire & Règles | `H` |
 | Lecture / Pause | `Espace` |
 | Pas à pas | `N` ou `flèche droite` |
 | Vitesse `-` / `+` | `-` / `+` |
-| Réinitialiser la grille initiale, tore et obstacles compris (en pause) | `R` |
+| Réinitialiser la grille initiale (ou le cube 3D) | `R` |
 | Effacer toutes les cellules et retirer les obstacles | `C` |
-| Basculer la grille torique | `T` |
-| Sélectionner l'outil Cellule | `0` |
-| Sélectionner l'outil Obstacle | `O` |
-| Sélectionner Planeur / Clignotant / Bloc / Crapaud | `1` / `2` / `3` / `4` |
+| Remplir aléatoirement les cellules | `A` |
+| Sauvegarder la grille 2D courante dans `sauvegarde.txt` | `S` |
+| Basculer la grille torique (2D et 3D) | `T` |
+| Basculer la règle 2D (`Conway` / `HighLife`) | `B` |
+| Sélectionner l'outil Cellule (2D) | `0` |
+| Sélectionner l'outil Obstacle (2D) | `O` |
+| Sélectionner Planeur / Clignotant / Bloc / Crapaud / Vaisseau / Canon | `1` / `2` / `3` / `4` / `5` / `6` |
+| Pivoter le motif (2D) ou basculer la rotation auto (3D) | `E` (ou clic droit en 2D) |
+| Afficher / masquer le quadrillage (2D) | `G` |
 
-`+` réduit le délai de 50 ms (minimum 10 ms) et `-` l'augmente de 50 ms (maximum 2000 ms). Avec l'outil **Cellule**, un clic gauche sur une case inverse son état et mémorise le nouvel état. En maintenant le bouton gauche et en glissant, ce même état est appliqué aux nouvelles cases traversées, sans jamais les rebasculer ; relâcher arrête le dessin et sortir de la grille n'applique rien. Avec un motif sélectionné, le clic place le motif en le centrant sur la case ; le placement est refusé sans modification si le motif ne tient pas entièrement dans la grille, et le message `Motif hors limites` apparaît alors dans la barre latérale. Ce message est effacé par la prochaine action réussie, un changement d'outil, un reset ou un clear. Toute édition met la simulation en pause.
+En **mode 3D** (`V`), un cube `12 x 12 x 12` évolue selon la règle canonique de Carter Bays (**Life 4555**, `B5 / S45`) : une cellule survit avec 4 ou 5 voisines (sur 26) et naît avec 5 voisines. Maintenez le clic gauche sur la scène 3D et glissez pour orienter la caméra, utilisez la molette pour zoomer, et appuyez sur `E` (ou le bouton `Rot. auto`) pour activer ou couper la rotation automatique.
 
-La grille est **non torique par défaut**. Le bouton `Tore : non` / `Tore : oui` ou la touche `T` bascule le tore : chaque voisin sortant est alors replié modulo le nombre de lignes et de colonnes, horizontalement, verticalement et dans les coins. Avec l'outil **Obstacle** (`Outil obstacle` ou `O`), un clic gauche inverse le drapeau d'obstacle de la case sans modifier son état vivant ou mort ; cet outil ne se glisse pas. Pendant `evoluer`, un obstacle est figé : il garde exactement son état et la règle n'est pas appelée pour lui. Un obstacle vivant compte néanmoins comme une voisine vivante pour les autres cellules ; un obstacle mort ne compte pas.
+`+` réduit le délai de 50 ms (minimum 10 ms) et `-` l'augmente de 50 ms (maximum 2000 ms). Avec l'outil **Cellule**, un clic gauche sur une case inverse son état et mémorise le nouvel état pour le glisser ; un clic droit (ou glisser droit) efface rapidement les cellules. Avec un motif sélectionné, le survol de la grille affiche un aperçu fantôme (émeraude si valide, rouge si hors limites) et un clic droit pivote le motif de 90° ; un clic gauche le place centré sur la case, ou affiche `Motif hors limites` s'il déborde. Ce message est effacé par la prochaine action réussie, un changement d'outil, un reset ou un clear. Toute édition met la simulation en pause.
 
-Lorsque la limite d'itérations est atteinte, une modification réussie (cellule, glisser, obstacle, motif ou bascule du tore) met la simulation en pause, efface l'état de limite et accorde un nouveau budget d'itérations égal au budget initial, à partir de l'itération courante ; le compteur d'itérations n'est pas remis à zéro. Reset et Clear restaurent le budget initial. Reset restaure en outre le tore et les obstacles initiaux, c'est-à-dire tels qu'ils étaient à la construction du Jeu, tandis que Clear tue toutes les cellules et retire les obstacles sans changer le tore courant. La répétition automatique des touches est désactivée : maintenir une touche ne la répète pas. `R` restaure aussi la grille initiale en pause ; le lancement du mode graphique reste automatique. Le crapaud prédéfini est une forme 2x4.
+La grille est **non torique par défaut**. Le bouton `Tore : Non (T)` / `Tore : Oui (T)` ou la touche `T` bascule le tore (signalé par un cadre cyan autour de la grille) : chaque voisin sortant est alors replié modulo le nombre de lignes et de colonnes, horizontalement, verticalement et dans les coins. Avec l'outil **Obstacle** (`Obstacle (O)` ou `O`), un clic gauche inverse le drapeau d'obstacle de la case sans modifier son état vivant ou mort ; cet outil ne se glisse pas. Pendant `evoluer`, un obstacle est figé : il garde exactement son état et la règle n'est pas appelée pour lui. Un obstacle vivant compte néanmoins comme une voisine vivante pour les autres cellules ; un obstacle mort ne compte pas.
 
-Les cellules normales vivantes sont blanches et les cellules normales mortes noires ; les obstacles vivants sont bleus et les obstacles morts gris. L'état, l'itération, le délai, l'outil courant, le mode torique et l'éventuel message de placement sont affichés dans la barre latérale. Lorsque la grille devient stable ou que la limite d'itérations est atteinte, la simulation se met en pause mais la fenêtre reste ouverte. Fermer la fenêtre quitte le programme.
+Lorsque la limite d'itérations est atteinte, une modification réussie (cellule, glisser, obstacle, motif, règle ou bascule du tore) met la simulation en pause, efface l'état de limite et accorde un nouveau budget d'itérations égal au budget initial, à partir de l'itération courante ; le compteur d'itérations n'est pas remis à zéro. Reset, Clear et Aléatoire restaurent le budget initial. Reset restaure en outre le tore et les obstacles initiaux, c'est-à-dire tels qu'ils étaient à la construction du Jeu, tandis que Clear tue toutes les cellules et retire les obstacles sans changer le tore courant. La répétition automatique des touches est désactivée : maintenir une touche ne la répète pas. `R` restaure aussi la grille initiale en pause ; le lancement du mode graphique reste automatique.
+
+Les cellules normales vivantes sont vert émeraude et les mortes gris ardoise foncé ; les obstacles vivants sont bleus et les obstacles morts gris acier. L'état, l'itération, le nombre de cellules vivantes, le délai, les dimensions et les messages sont affichés dans le panneau latéral. Lorsque la grille devient stable ou que la limite d'itérations est atteinte, la simulation se met en pause mais la fenêtre reste ouverte. Fermer la fenêtre quitte le programme.
 
 ## Parallélisation
 
@@ -111,8 +126,9 @@ Ou directement :
 - `Jeu` contrôle les itérations, détecte la stabilité et gère les éditions, le tore, les obstacles, l'effacement et la réinitialisation.
 - `Grille` compte les voisines (avec repli torique optionnel), applique simultanément les nouveaux états, gère les obstacles et parallélise le calcul des grandes générations.
 - `Cellule` possède un `EtatCellule` polymorphe (`EtatVivant` ou `EtatMort`) et un drapeau d'obstacle copié avec la cellule.
-- `Motif` représente une forme rectangulaire et fournit les quatre motifs prédéfinis.
-- `RegleConway` applique les règles via l'interface abstraite `Regle`, indépendante des états.
+- `Motif` représente une forme rectangulaire, permet sa rotation à 90° (`pivoter`) et fournit les six motifs prédéfinis.
+- `RegleConway`, `RegleHighLife` et `Regle3D` appliquent leurs règles respectives via l'interface abstraite `Regle`, indépendante des états.
+- `Grille3D` et `Rendu3D` gèrent la simulation volumique `12 x 12 x 12` et sa projection 3D en SFML pur.
 - `FichierGrille` isole la lecture et l'écriture des fichiers ; le format texte ne contient que les états 0/1.
 - `ModeConsole` et `ModeGraphique` utilisent le modèle sans modifier ses règles ; le mode graphique s'appuie sur SFML et propose l'édition interactive, la bascule du tore et l'outil Obstacle.
 - `Tests` vérifie le modèle et appelle `TestsFichiers`, qui isole les tests de fichiers et de mode console, ainsi que `TestsExtensions`.

@@ -1,6 +1,7 @@
 #include "TestsExtensions.h"
 
 #include "Grille.h"
+#include "Grille3D.h"
 #include "Jeu.h"
 #include "Regle.h"
 
@@ -299,7 +300,9 @@ void testerAccesHorsBornes(bool& reussite) {
     const std::pair<int, int> coordonneesInvalides[] = {
         {-1, 0}, {0, -1}, {2, 0}, {0, 3}, {2, 3}, {-1, -1}};
 
-    for (const auto& [ligne, colonne] : coordonneesInvalides) {
+    for (const auto& coord : coordonneesInvalides) {
+        const int ligne = coord.first;
+        const int colonne = coord.second;
         const std::string position =
             "(" + std::to_string(ligne) + "," + std::to_string(colonne) + ")";
         verifierHorsBornes([&] { (void)grille.estObstacle(ligne, colonne); },
@@ -554,6 +557,116 @@ void testerGrandeGrille(bool& reussite) {
              "un planeur évolue correctement sur une grille 200x200", reussite);
 }
 
+void testerRegleHighLife(bool& reussite) {
+    const RegleConway conway;
+    const RegleHighLife highLife;
+
+    // La cellule morte (1,1) a exactement 6 voisines vivantes : elle naît en HighLife
+    // (B36/S23) mais reste morte en Conway (B3/S23).
+    Grille sixVoisines = grilleAvec(3, 3, {{0, 0}, {0, 1}, {0, 2}, {1, 0}, {1, 2}, {2, 0}});
+    Jeu jeu(sixVoisines, conway);
+    jeu.iterer();
+    verifier(!jeu.grille().estVivante(1, 1),
+             "en Conway, 6 voisines ne font pas naître la cellule", reussite);
+
+    Jeu jeuHighLife(sixVoisines, highLife);
+    jeuHighLife.iterer();
+    verifier(jeuHighLife.grille().estVivante(1, 1),
+             "en HighLife, 6 voisines font naître la cellule", reussite);
+
+    // Changement dynamique de règle sur un jeu devenu stable.
+    Jeu dynamique(grilleVide(3, 3), conway);
+    dynamique.iterer();
+    verifier(dynamique.estStable(), "la grille vide est stable avant changement de règle",
+             reussite);
+    dynamique.definirRegle(highLife);
+    verifier(!dynamique.estStable(), "definirRegle lève la stabilité", reussite);
+}
+
+void testerAleatoireEtComptage(bool& reussite) {
+    const RegleConway conway;
+    Grille grille = grilleAvec(3, 3, {{0, 0}, {1, 1}, {2, 2}});
+    verifier(grille.compterVivantes() == 3, "compterVivantes compte les 3 cellules vivantes",
+             reussite);
+
+    // Un obstacle vivant (0,0) et un obstacle mort (0,1) doivent être préservés.
+    grille.modifierObstacle(0, 0, true);
+    grille.modifierObstacle(0, 1, true);
+    Jeu jeu(grille, conway);
+    jeu.iterer();
+
+    jeu.remplirAleatoire(1.0);
+    verifier(jeu.iteration() == 0 && !jeu.estStable(),
+             "remplirAleatoire remet l'itération à 0 et lève la stabilité", reussite);
+    verifier(jeu.grille().estObstacle(0, 0) && jeu.grille().estVivante(0, 0),
+             "remplirAleatoire préserve un obstacle vivant", reussite);
+    verifier(jeu.grille().estObstacle(0, 1) && !jeu.grille().estVivante(0, 1),
+             "remplirAleatoire préserve un obstacle mort", reussite);
+    verifier(jeu.grille().compterVivantes() == 8,
+             "avec probabilité 1, toutes les cellules non obstacles sont vivantes", reussite);
+
+    jeu.remplirAleatoire(0.0);
+    verifier(jeu.grille().compterVivantes() == 1,
+             "avec probabilité 0, seul l'obstacle vivant reste vivant", reussite);
+}
+
+void testerMode3D(bool& reussite) {
+    const Regle3D regle3D;
+
+    verifier(regle3D.doitEtreVivante(true, 4) && regle3D.doitEtreVivante(true, 5),
+             "Regle3D : une cellule vivante survit avec 4 ou 5 voisines", reussite);
+    verifier(!regle3D.doitEtreVivante(true, 3) && !regle3D.doitEtreVivante(true, 6),
+             "Regle3D : une cellule vivante meurt avec 3 ou 6 voisines", reussite);
+    verifier(regle3D.doitEtreVivante(false, 5) && !regle3D.doitEtreVivante(false, 4) &&
+                 !regle3D.doitEtreVivante(false, 6),
+             "Regle3D : une cellule morte naît uniquement avec 5 voisines", reussite);
+
+    // Octaèdre 3D (6 cellules) autour du centre (2,2,2) : stable en Life 4555.
+    Grille3D octa(5);
+    octa.effacer();
+    octa.modifierCellule(1, 2, 2, true);
+    octa.modifierCellule(3, 2, 2, true);
+    octa.modifierCellule(2, 1, 2, true);
+    octa.modifierCellule(2, 3, 2, true);
+    octa.modifierCellule(2, 2, 1, true);
+    octa.modifierCellule(2, 2, 3, true);
+    octa.iterer(regle3D);
+    verifier(octa.estStable() && octa.compterVivantes() == 6,
+             "en 3D, l'octaèdre de 6 cellules reste stable sous Life 4555", reussite);
+
+    // Repli torique sur les 3 axes.
+    Grille3D tore(4);
+    tore.effacer();
+    tore.modifierCellule(3, 3, 3, true);
+    verifier(tore.compterVoisinesVivantes(0, 0, 0) == 0,
+             "hors tore 3D, le coin opposé n'est pas voisin", reussite);
+    tore.definirTorique(true);
+    verifier(tore.compterVoisinesVivantes(0, 0, 0) == 1,
+             "en tore 3D, le coin (3,3,3) est voisin de (0,0,0)", reussite);
+
+    // Configuration de démo 3D : active pendant au moins 20 itérations et réinitialisable.
+    Grille3D demo(12);
+    const int vivantesInitiales = demo.compterVivantes();
+    verifier(vivantesInitiales > 0, "la démo 3D démarre avec des cellules vivantes", reussite);
+    for (int i = 0; i < 20; ++i) {
+        demo.iterer(regle3D);
+    }
+    verifier(demo.compterVivantes() > 0 && !demo.estStable(),
+             "la démo 3D reste vivante et active après 20 itérations", reussite);
+
+    demo.reinitialiser();
+    verifier(demo.iteration() == 0 && !demo.estStable() &&
+                 demo.compterVivantes() == vivantesInitiales,
+             "reinitialiser restaure le cube 3D initial", reussite);
+
+    demo.remplirAleatoire(1.0);
+    verifier(demo.compterVivantes() == 512,
+             "remplirAleatoire(1.0) remplit le coeur 8x8x8 du cube 12x12x12", reussite);
+    demo.remplirAleatoire(0.0);
+    verifier(demo.compterVivantes() == 0,
+             "remplirAleatoire(0.0) vide le cube 3D", reussite);
+}
+
 }
 
 bool TestsExtensions::executer() {
@@ -571,6 +684,9 @@ bool TestsExtensions::executer() {
     testerAMemesEtats(reussite);
     testerPetitesGrilles(reussite);
     testerGrandeGrille(reussite);
+    testerRegleHighLife(reussite);
+    testerAleatoireEtComptage(reussite);
+    testerMode3D(reussite);
 
     if (reussite) {
         std::cout << "TestsExtensions : tous les tests sont passés.\n";

@@ -11,5 +11,6 @@ public:
     int lignes() const;
     int colonnes() const;
     bool estVivante(int ligne, int colonne) const;
+    Motif pivoter() const;
     static std::vector<Motif> predefinis();
 };

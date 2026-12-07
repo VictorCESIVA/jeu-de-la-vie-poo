@@ -10,12 +10,12 @@ LDFLAGS += -L$(PREFIX)/lib -Wl,--disable-new-dtags -Wl,-rpath,$(PREFIX)/lib
 endif
 
 CIBLE = jeu_de_la_vie
-SOURCES = main.cpp EtatCellule.cpp Cellule.cpp Regle.cpp Motif.cpp Grille.cpp Jeu.cpp \
-          FichierGrille.cpp ModeConsole.cpp ModeGraphique.cpp Tests.cpp TestsFichiers.cpp \
-          TestsExtensions.cpp
-ENTETES = EtatCellule.h Cellule.h Regle.h Motif.h Grille.h Jeu.h \
-          FichierGrille.h ModeConsole.h ModeGraphique.h Tests.h TestsFichiers.h \
-          TestsExtensions.h
+SOURCES = main.cpp EtatCellule.cpp Cellule.cpp Regle.cpp Motif.cpp Grille.cpp Grille3D.cpp \
+          Jeu.cpp FichierGrille.cpp ModeConsole.cpp ModeGraphique.cpp Rendu3D.cpp \
+          Tests.cpp TestsFichiers.cpp TestsExtensions.cpp
+ENTETES = EtatCellule.h Cellule.h Regle.h Motif.h Grille.h Grille3D.h \
+          Jeu.h FichierGrille.h ModeConsole.h ModeGraphique.h Rendu3D.h \
+          Tests.h TestsFichiers.h TestsExtensions.h
 
 .PHONY: all test clean
 

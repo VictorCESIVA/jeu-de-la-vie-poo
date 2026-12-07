@@ -78,8 +78,8 @@ int Tests::executer() {
     RegleConway regle;
     const std::vector<Motif> motifs = Motif::predefinis();
 
-    verifier(motifs.size() == 4, "il existe quatre motifs prédéfinis", reussite);
-    if (motifs.size() == 4) {
+    verifier(motifs.size() == 6, "il existe six motifs prédéfinis", reussite);
+    if (motifs.size() == 6) {
         verifier(motifs[0].nom() == "Planeur" && motifs[0].lignes() == 3 &&
                      motifs[0].colonnes() == 3 && compterVivantes(motifs[0]) == 5,
                  "le planeur est un motif 3x3 de cinq cellules", reussite);
@@ -92,6 +92,35 @@ int Tests::executer() {
         verifier(motifs[3].nom() == "Crapaud" && motifs[3].lignes() == 2 &&
                      motifs[3].colonnes() == 4 && compterVivantes(motifs[3]) == 6,
                  "le crapaud est un motif 2x4 de six cellules", reussite);
+        verifier(motifs[4].nom() == "Vaisseau" && motifs[4].lignes() == 4 &&
+                     motifs[4].colonnes() == 5 && compterVivantes(motifs[4]) == 9,
+                 "le vaisseau est un motif 4x5 de neuf cellules", reussite);
+        verifier(motifs[5].nom() == "Canon" && motifs[5].lignes() == 9 &&
+                     motifs[5].colonnes() == 36 && compterVivantes(motifs[5]) == 36,
+                 "le canon est un motif 9x36 de trente-six cellules", reussite);
+
+        const Motif pivote = motifs[3].pivoter();
+        verifier(pivote.lignes() == 4 && pivote.colonnes() == 2 &&
+                     compterVivantes(pivote) == 6 && pivote.estVivante(0, 0) &&
+                     !pivote.estVivante(0, 1) && !pivote.estVivante(3, 0) &&
+                     pivote.estVivante(3, 1),
+                 "la rotation de 90 degrés du crapaud inverse ses dimensions", reussite);
+
+        Motif quatreFois = motifs[0];
+        for (int tour = 0; tour < 4; ++tour) {
+            quatreFois = quatreFois.pivoter();
+        }
+        bool identique = (quatreFois.lignes() == motifs[0].lignes() &&
+                          quatreFois.colonnes() == motifs[0].colonnes());
+        for (int l = 0; identique && l < motifs[0].lignes(); ++l) {
+            for (int c = 0; c < motifs[0].colonnes(); ++c) {
+                if (quatreFois.estVivante(l, c) != motifs[0].estVivante(l, c)) {
+                    identique = false;
+                }
+            }
+        }
+        verifier(identique, "quatre rotations successives rendent le motif initial",
+                 reussite);
     }
 
     {
@@ -200,7 +229,7 @@ int Tests::executer() {
                  "une modification invalide ne modifie pas la case (0,2)", reussite);
     }
 
-    if (motifs.size() == 4) {
+    if (motifs.size() >= 4) {
         Jeu petit(grilleVide(4, 4), regle);
         verifier(petit.placerMotif(motifs[3], 1, 2),
                  "un crapaud 2x4 tient dans une grille 4x4", reussite);
@@ -220,7 +249,7 @@ int Tests::executer() {
                  "le crapaud retrouve sa forme après deux itérations", reussite);
     }
 
-    if (motifs.size() == 4) {
+    if (motifs.size() >= 4) {
         Jeu jeu(grilleVide(5, 5), regle);
         verifier(!jeu.placerMotif(motifs[0], 0, 0),
                  "un planeur ne tient pas dans le coin supérieur gauche", reussite);
@@ -284,7 +313,7 @@ int Tests::executer() {
                  "la copie de grille reste indépendante", reussite);
     }
 
-    if (motifs.size() == 4) {
+    if (motifs.size() >= 4) {
         Jeu jeu(grilleVide(10, 10), regle);
         verifier(jeu.placerMotif(motifs[0], 3, 3),
                  "un planeur tient au centre d'une grille 10x10", reussite);
@@ -311,7 +340,7 @@ int Tests::executer() {
         verifier(!jeu.estStable(), "le planeur reste instable", reussite);
     }
 
-    if (motifs.size() == 4) {
+    if (motifs.size() >= 4) {
         Jeu jeu(grilleVide(6, 6), regle);
         jeu.iterer();
         verifier(jeu.estStable(), "la grille vide est stable avant placement", reussite);

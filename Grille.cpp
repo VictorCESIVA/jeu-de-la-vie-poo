@@ -1,6 +1,8 @@
 #include "Grille.h"
 
+#include <algorithm>
 #include <cstddef>
+#include <random>
 #include <stdexcept>
 #include <thread>
 #include <vector>
@@ -34,31 +36,40 @@ int Grille::colonnes() const {
     return colonnes_;
 }
 
+int Grille::compterVivantes() const {
+    int total = 0;
+    for (const Cellule& cellule : cellules_) {
+        if (cellule.estVivante()) {
+            ++total;
+        }
+    }
+    return total;
+}
+
 std::size_t Grille::indice(int ligne, int colonne) const {
     // Cast avant multiplication : le produit peut dépasser INT_MAX.
     return static_cast<std::size_t>(ligne) * static_cast<std::size_t>(colonnes_) +
            static_cast<std::size_t>(colonne);
 }
 
-bool Grille::estVivante(int ligne, int colonne) const {
+void Grille::verifierCoordonnees(int ligne, int colonne) const {
     if (ligne < 0 || ligne >= lignes_ || colonne < 0 || colonne >= colonnes_) {
         throw std::out_of_range("Cellule hors de la grille.");
     }
+}
+
+bool Grille::estVivante(int ligne, int colonne) const {
+    verifierCoordonnees(ligne, colonne);
     return cellules_[indice(ligne, colonne)].estVivante();
 }
 
 void Grille::modifierCellule(int ligne, int colonne, bool vivante) {
-    if (ligne < 0 || ligne >= lignes_ || colonne < 0 || colonne >= colonnes_) {
-        throw std::out_of_range("Cellule hors de la grille.");
-    }
-
+    verifierCoordonnees(ligne, colonne);
     cellules_[indice(ligne, colonne)].changerEtat(vivante);
 }
 
 bool Grille::estObstacle(int ligne, int colonne) const {
-    if (ligne < 0 || ligne >= lignes_ || colonne < 0 || colonne >= colonnes_) {
-        throw std::out_of_range("Cellule hors de la grille.");
-    }
+    verifierCoordonnees(ligne, colonne);
     return cellules_[indice(ligne, colonne)].estObstacle();
 }
 
@@ -71,21 +82,29 @@ void Grille::definirTorique(bool torique) {
 }
 
 void Grille::basculerCellule(int ligne, int colonne) {
-    // estVivante lève out_of_range avant toute modification si les coordonnées sont invalides.
     modifierCellule(ligne, colonne, !estVivante(ligne, colonne));
 }
 
 void Grille::modifierObstacle(int ligne, int colonne, bool obstacle) {
-    if (ligne < 0 || ligne >= lignes_ || colonne < 0 || colonne >= colonnes_) {
-        throw std::out_of_range("Cellule hors de la grille.");
-    }
-
+    verifierCoordonnees(ligne, colonne);
     cellules_[indice(ligne, colonne)].definirObstacle(obstacle);
 }
 
 void Grille::basculerObstacle(int ligne, int colonne) {
-    // estObstacle lève out_of_range avant toute modification si les coordonnées sont invalides.
     modifierObstacle(ligne, colonne, !estObstacle(ligne, colonne));
+}
+
+void Grille::remplirAleatoire(double probabiliteVivante) {
+    const double probabilite = std::max(0.0, std::min(1.0, probabiliteVivante));
+    std::random_device source;
+    std::mt19937 generateur(source());
+    std::bernoulli_distribution tirage(probabilite);
+
+    for (Cellule& cellule : cellules_) {
+        if (!cellule.estObstacle()) {
+            cellule.changerEtat(tirage(generateur));
+        }
+    }
 }
 
 void Grille::effacer() {
@@ -98,14 +117,14 @@ void Grille::effacer() {
 int Grille::compterVoisinesVivantes(int ligne, int colonne) const {
     int nombre = 0;
 
-    for (int decalageLigne = -1; decalageLigne <= 1; ++decalageLigne) {
-        for (int decalageColonne = -1; decalageColonne <= 1; ++decalageColonne) {
-            if (decalageLigne == 0 && decalageColonne == 0) {
+    for (int dl = -1; dl <= 1; ++dl) {
+        for (int dc = -1; dc <= 1; ++dc) {
+            if (dl == 0 && dc == 0) {
                 continue;
             }
 
-            int ligneVoisine = ligne + decalageLigne;
-            int colonneVoisine = colonne + decalageColonne;
+            int ligneVoisine = ligne + dl;
+            int colonneVoisine = colonne + dc;
             if (torique_) {
                 // Les décalages valent -1..1 : ajouter la dimension suffit pour rester positif.
                 ligneVoisine = (ligneVoisine + lignes_) % lignes_;
@@ -115,7 +134,7 @@ int Grille::compterVoisinesVivantes(int ligne, int colonne) const {
                 continue;
             }
 
-            if (estVivante(ligneVoisine, colonneVoisine)) {
+            if (cellules_[indice(ligneVoisine, colonneVoisine)].estVivante()) {
                 ++nombre;
             }
         }
@@ -161,21 +180,16 @@ bool Grille::evoluer(const Regle& regle) {
         processeurs < 2) {
         calculerEtatsSuivants(regle, 0, lignes_, prochainsEtats);
     } else {
-        unsigned int nombreThreads = processeurs;
-        if (nombreThreads > THREADS_MAX) {
-            nombreThreads = THREADS_MAX;
-        }
-        if (nombreThreads > static_cast<unsigned int>(lignes_)) {
-            nombreThreads = static_cast<unsigned int>(lignes_);
-        }
+        const unsigned int nombreThreads = std::min(
+            {processeurs, THREADS_MAX, static_cast<unsigned int>(lignes_)});
 
         std::vector<std::thread> threads;
         threads.reserve(nombreThreads);
-        for (unsigned int numero = 0; numero < nombreThreads; ++numero) {
+        for (unsigned int i = 0; i < nombreThreads; ++i) {
             const int debut = static_cast<int>(
-                static_cast<long long>(lignes_) * numero / nombreThreads);
+                static_cast<std::size_t>(lignes_) * i / nombreThreads);
             const int fin = static_cast<int>(
-                static_cast<long long>(lignes_) * (numero + 1) / nombreThreads);
+                static_cast<std::size_t>(lignes_) * (i + 1) / nombreThreads);
             if (debut < fin) {
                 threads.emplace_back([this, &regle, &prochainsEtats, debut, fin] {
                     calculerEtatsSuivants(regle, debut, fin, prochainsEtats);
@@ -188,15 +202,12 @@ bool Grille::evoluer(const Regle& regle) {
     }
 
     bool stable = true;
-    for (int ligne = 0; ligne < lignes_; ++ligne) {
-        for (int colonne = 0; colonne < colonnes_; ++colonne) {
-            const std::size_t position = indice(ligne, colonne);
-            const bool prochainEtat = prochainsEtats[position] != 0;
-            if (cellules_[position].estVivante() != prochainEtat) {
-                stable = false;
-            }
-            cellules_[position].changerEtat(prochainEtat);
+    for (std::size_t i = 0; i < cellules_.size(); ++i) {
+        const bool prochainEtat = prochainsEtats[i] != 0;
+        if (cellules_[i].estVivante() != prochainEtat) {
+            stable = false;
         }
+        cellules_[i].changerEtat(prochainEtat);
     }
 
     return stable;

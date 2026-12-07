@@ -3,7 +3,7 @@
 #include <utility>
 
 Jeu::Jeu(Grille grille, const Regle& regle)
-    : grille_(std::move(grille)), initiale_(grille_), regle_(regle) {
+    : grille_(std::move(grille)), initiale_(grille_), regle_(&regle) {
 }
 
 void Jeu::iterer() {
@@ -11,7 +11,7 @@ void Jeu::iterer() {
         return;
     }
 
-    stable_ = grille_.evoluer(regle_);
+    stable_ = grille_.evoluer(*regle_);
     ++iteration_;
 }
 
@@ -25,6 +25,11 @@ bool Jeu::estStable() const {
 
 const Grille& Jeu::grille() const {
     return grille_;
+}
+
+void Jeu::definirRegle(const Regle& regle) {
+    regle_ = &regle;
+    stable_ = false;
 }
 
 void Jeu::basculerCellule(int ligne, int colonne) {
@@ -43,6 +48,12 @@ void Jeu::definirTorique(bool torique) {
 
 void Jeu::basculerObstacle(int ligne, int colonne) {
     grille_.basculerObstacle(ligne, colonne);
+    stable_ = false;
+}
+
+void Jeu::remplirAleatoire(double probabiliteVivante) {
+    grille_.remplirAleatoire(probabiliteVivante);
+    iteration_ = 0;
     stable_ = false;
 }
 

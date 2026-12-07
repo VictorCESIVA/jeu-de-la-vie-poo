@@ -6,27 +6,30 @@
 #include <filesystem>
 #include <iostream>
 #include <string>
-#include <string_view>
 #include <vector>
 
 namespace {
 bool estFichierIteration(const std::filesystem::path& chemin) {
     const std::string nom = chemin.filename().string();
-    constexpr std::string_view prefixe = "iteration_";
-    constexpr std::string_view suffixe = ".txt";
+    const std::string prefixe = "iteration_";
+    const std::string suffixe = ".txt";
 
     if (nom.size() <= prefixe.size() + suffixe.size()) {
         return false;
     }
-    if (nom.compare(0, prefixe.size(), prefixe.data(), prefixe.size()) != 0 ||
-        nom.compare(nom.size() - suffixe.size(), suffixe.size(), suffixe.data(),
-                    suffixe.size()) != 0) {
+    if (nom.substr(0, prefixe.size()) != prefixe ||
+        nom.substr(nom.size() - suffixe.size()) != suffixe) {
         return false;
     }
 
-    const std::size_t debutChiffres = prefixe.size();
-    const std::size_t finChiffres = nom.size() - suffixe.size();
-    return nom.find_first_not_of("0123456789", debutChiffres) == finChiffres;
+    const std::string numero = nom.substr(
+        prefixe.size(), nom.size() - prefixe.size() - suffixe.size());
+    for (char c : numero) {
+        if (c < '0' || c > '9') {
+            return false;
+        }
+    }
+    return true;
 }
 
 void supprimerIterationsExistantes(const std::filesystem::path& dossier) {

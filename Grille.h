@@ -14,6 +14,7 @@ class Grille {
 
     int compterVoisinesVivantes(int ligne, int colonne) const;
     std::size_t indice(int ligne, int colonne) const;
+    void verifierCoordonnees(int ligne, int colonne) const;
     void calculerEtatsSuivants(const Regle& regle, int ligneDebut, int ligneFin,
                                std::vector<unsigned char>& prochainsEtats) const;
 
@@ -22,6 +23,7 @@ public:
 
     int lignes() const;
     int colonnes() const;
+    int compterVivantes() const;
     bool estVivante(int ligne, int colonne) const;
     bool estObstacle(int ligne, int colonne) const;
     bool estTorique() const;
@@ -31,6 +33,7 @@ public:
     void basculerCellule(int ligne, int colonne);
     void modifierObstacle(int ligne, int colonne, bool obstacle);
     void basculerObstacle(int ligne, int colonne);
+    void remplirAleatoire(double probabiliteVivante = 0.3);
     void effacer();
 
     bool evoluer(const Regle& regle);
