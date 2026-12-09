@@ -54,12 +54,12 @@ Le binaire embarque alors le chemin de recherche des bibliothèques (`-rpath`) e
 
 ## Fichier d'entrée
 
-La première ligne contient le nombre de lignes puis le nombre de colonnes. Les lignes suivantes contiennent uniquement des `0` (mort) et des `1` (vivant). Le fichier `exemple.txt` reprend l'exemple du sujet, et `demo.txt` fournit une grille `35 x 55` prête pour la démonstration graphique avec un canon à planeurs de Gosper. Ce format ne mémorise que les états : le mode torique et les obstacles sont des réglages de session qui ne sont pas enregistrés ; un nouveau lancement à partir d'un fichier repart d'une grille non torique et sans obstacle.
+La première ligne contient le nombre de lignes puis le nombre de colonnes. Les lignes suivantes contiennent uniquement des `0` (mort) et des `1` (vivant). Le fichier `grilles/exemple.txt` reprend l'exemple du sujet, et `grilles/demo.txt` fournit une grille `35 x 55` prête pour la démonstration graphique avec un canon à planeurs de Gosper. Ce format ne mémorise que les états : le mode torique et les obstacles sont des réglages de session qui ne sont pas enregistrés ; un nouveau lancement à partir d'un fichier repart d'une grille non torique et sans obstacle.
 
 ## Mode console
 
 ```bash
-./jeu_de_la_vie exemple.txt console 10
+./jeu_de_la_vie grilles/exemple.txt console 10
 ```
 
 Le dernier argument est le nombre maximal d'itérations ; il vaut 100 par défaut. Les fichiers `iteration_0.txt`, `iteration_1.txt`, etc. sont écrits dans `exemple.txt_out`, dans le dossier courant. L'itération 0 conserve l'état initial. Avant d'écrire un nouveau run, le mode console supprime uniquement les fichiers nommés exactement `iteration_<chiffres>.txt` (par exemple `iteration_3.txt`) dans ce dossier ; les autres fichiers et dossiers sont conservés. Le programme s'arrête dès qu'une itération ne modifie plus aucune cellule, même si la limite n'est pas atteinte. Le mode console reste non torique et sans obstacle.
@@ -67,7 +67,7 @@ Le dernier argument est le nombre maximal d'itérations ; il vaut 100 par défau
 ## Mode graphique
 
 ```bash
-./jeu_de_la_vie demo.txt graphique 80 1000
+./jeu_de_la_vie grilles/demo.txt graphique 80 1000
 ```
 
 Les arguments sont le délai initial entre deux itérations en millisecondes et le nombre maximal d'itérations. Leurs valeurs par défaut sont 100 ms et 1000 itérations. Le délai initial doit être au moins 10 ms ; une valeur inférieure est refusée au lancement. Les raccourcis `+` et `-` bornent ensuite le délai entre 10 et 2000 ms.
@@ -122,6 +122,8 @@ Ou directement :
 `Tests::verifierGrille` reçoit une grille initiale, une grille attendue et un nombre arbitraire d'itérations ; il s'arrête dès que la stabilité est détectée. Les scénarios métier vérifient un clignotant après une et deux itérations, ainsi que le scénario `le bloc reste stable lors d'une demande de cinq itérations`. Les tests de fichiers et de console sont regroupés dans `TestsFichiers::executer`, appelé par `Tests::executer` : ils couvrent les allers-retours lecture/écriture (dont matrices non carrées), les formats valides en CRLF ou sans saut de ligne final, le mode console, le nettoyage ciblé des anciens `iteration_N.txt` et la préservation des autres fichiers, ainsi que les rejets motivés : fichier vide, en-tête partiel, dimensions nulles ou négatives, données en trop, valeur texte ou flottante. `TestsExtensions` est intégré de façon inconditionnelle : son en-tête est inclus, son fichier source est compilé par le `Makefile` et `TestsExtensions::executer` est appelé par `Tests::executer` ; il couvre le repli torique horizontal, vertical et de coin, le tore 2x2 avec ses multiplicités modulo, les petites grilles 1x1 et 1xN, les obstacles figés mais comptés comme voisines, l'obstacle de bord torique, les accès aux obstacles hors bornes sans modification, la bascule d'obstacle et du tore, l'effacement, la réinitialisation, le contrat de `aMemesEtats`, la copie indépendante des états et obstacles, ainsi qu'un planeur sur une grille 200x200 qui exerce le chemin des grandes grilles (parallèle si plusieurs cœurs sont disponibles). Le programme renvoie 0 si tous les tests réussissent, sinon 1.
 
 ## Organisation du code
+
+Le dépôt est organisé en quatre dossiers : `include/` (tous les fichiers d'en-tête `.h`), `src/` (les fichiers sources `.cpp` de l'application), `tests/` (les suites de tests unitaires) et `grilles/` (les grilles d'exemple `exemple.txt` et `demo.txt`).
 
 - `Jeu` contrôle les itérations, détecte la stabilité et gère les éditions, le tore, les obstacles, l'effacement et la réinitialisation.
 - `Grille` compte les voisines (avec repli torique optionnel), applique simultanément les nouveaux états, gère les obstacles et parallélise le calcul des grandes générations.
