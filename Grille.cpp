@@ -145,9 +145,15 @@ int Grille::compterVoisinesVivantes(int ligne, int colonne) const {
 
 namespace {
 // En dessous de ces seuils, créer des threads coûte plus cher que le calcul.
-constexpr std::size_t CELLULES_MIN_PARALLELE = 16384;
-constexpr int LIGNES_MIN_PARALLELE = 16;
-constexpr unsigned int THREADS_MAX = 16;
+const std::size_t CELLULES_MIN_PARALLELE = 16384;
+const int LIGNES_MIN_PARALLELE = 16;
+const unsigned int THREADS_MAX = 16;
+}
+
+void Grille::executerTranche(const Grille* grille, const Regle* regle,
+                             int ligneDebut, int ligneFin,
+                             std::vector<unsigned char>* prochainsEtats) {
+    grille->calculerEtatsSuivants(*regle, ligneDebut, ligneFin, *prochainsEtats);
 }
 
 void Grille::calculerEtatsSuivants(const Regle& regle, int ligneDebut, int ligneFin,
@@ -180,8 +186,8 @@ bool Grille::evoluer(const Regle& regle) {
         processeurs < 2) {
         calculerEtatsSuivants(regle, 0, lignes_, prochainsEtats);
     } else {
-        const unsigned int nombreThreads = std::min(
-            {processeurs, THREADS_MAX, static_cast<unsigned int>(lignes_)});
+        unsigned int nombreThreads = std::min(processeurs, THREADS_MAX);
+        nombreThreads = std::min(nombreThreads, static_cast<unsigned int>(lignes_));
 
         std::vector<std::thread> threads;
         threads.reserve(nombreThreads);
@@ -191,9 +197,8 @@ bool Grille::evoluer(const Regle& regle) {
             const int fin = static_cast<int>(
                 static_cast<std::size_t>(lignes_) * (i + 1) / nombreThreads);
             if (debut < fin) {
-                threads.emplace_back([this, &regle, &prochainsEtats, debut, fin] {
-                    calculerEtatsSuivants(regle, debut, fin, prochainsEtats);
-                });
+                threads.push_back(std::thread(
+                    executerTranche, this, &regle, debut, fin, &prochainsEtats));
             }
         }
         for (std::thread& thread : threads) {

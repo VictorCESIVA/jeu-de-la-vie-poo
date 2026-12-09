@@ -1,9 +1,7 @@
 #include "Jeu.h"
 
-#include <utility>
-
-Jeu::Jeu(Grille grille, const Regle& regle)
-    : grille_(std::move(grille)), initiale_(grille_), regle_(&regle) {
+Jeu::Jeu(const Grille& grille, const Regle& regle)
+    : grille_(grille), initiale_(grille), regle_(&regle) {
 }
 
 void Jeu::iterer() {

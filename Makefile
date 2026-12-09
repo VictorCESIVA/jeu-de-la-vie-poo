@@ -11,11 +11,13 @@ endif
 
 CIBLE = jeu_de_la_vie
 SOURCES = main.cpp EtatCellule.cpp Cellule.cpp Regle.cpp Motif.cpp Grille.cpp Grille3D.cpp \
-          Jeu.cpp FichierGrille.cpp ModeConsole.cpp ModeGraphique.cpp Rendu3D.cpp \
-          Tests.cpp TestsFichiers.cpp TestsExtensions.cpp
+          Jeu.cpp FichierGrille.cpp ModeConsole.cpp ModeGraphique.cpp VueGrille2D.cpp \
+          PanneauControle.cpp PopUpAccueil.cpp Rendu3D.cpp StyleUi.cpp Tests.cpp \
+          TestsFichiers.cpp TestsExtensions.cpp
 ENTETES = EtatCellule.h Cellule.h Regle.h Motif.h Grille.h Grille3D.h \
-          Jeu.h FichierGrille.h ModeConsole.h ModeGraphique.h Rendu3D.h \
-          Tests.h TestsFichiers.h TestsExtensions.h
+          Jeu.h FichierGrille.h ModeConsole.h ModeGraphique.h VueGrille2D.h \
+          PanneauControle.h PopUpAccueil.h Rendu3D.h StyleUi.h Tests.h TestsFichiers.h \
+          TestsExtensions.h
 
 .PHONY: all test clean
 

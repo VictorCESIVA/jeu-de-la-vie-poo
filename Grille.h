@@ -17,6 +17,9 @@ class Grille {
     void verifierCoordonnees(int ligne, int colonne) const;
     void calculerEtatsSuivants(const Regle& regle, int ligneDebut, int ligneFin,
                                std::vector<unsigned char>& prochainsEtats) const;
+    static void executerTranche(const Grille* grille, const Regle* regle,
+                                int ligneDebut, int ligneFin,
+                                std::vector<unsigned char>* prochainsEtats);
 
 public:
     Grille(int lignes, int colonnes, const std::vector<int>& etats);

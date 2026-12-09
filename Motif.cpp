@@ -3,10 +3,9 @@
 #include <cstddef>
 #include <limits>
 #include <stdexcept>
-#include <utility>
 
-Motif::Motif(std::string nom, const std::vector<std::vector<int>>& cellules)
-    : nom_(std::move(nom)), cellules_(cellules) {
+Motif::Motif(const std::string& nom, const std::vector<std::vector<int>>& cellules)
+    : nom_(nom), cellules_(cellules) {
     if (nom_.empty()) {
         throw std::invalid_argument("Le nom du motif ne peut pas être vide.");
     }

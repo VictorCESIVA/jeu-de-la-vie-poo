@@ -20,6 +20,10 @@ struct VoxelTrie {
     float profondeur;
 };
 
+bool estPlusLoin(const VoxelTrie& a, const VoxelTrie& b) {
+    return a.profondeur < b.profondeur;
+}
+
 struct FaceCube {
     Point3D normale;
     Point3D coins[4];
@@ -154,10 +158,7 @@ void Rendu3D::afficher(sf::RenderWindow& fenetre, const Grille3D& grille,
     }
 
     // Algorithme du peintre : on dessine du plus éloigné au plus proche de la caméra.
-    std::sort(voxels.begin(), voxels.end(),
-              [](const VoxelTrie& a, const VoxelTrie& b) {
-                  return a.profondeur < b.profondeur;
-              });
+    std::sort(voxels.begin(), voxels.end(), estPlusLoin);
 
     sf::VertexArray faces(sf::Quads);
     sf::VertexArray aretes(sf::Lines);

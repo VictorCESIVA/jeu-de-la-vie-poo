@@ -12,7 +12,7 @@ class Jeu {
     bool stable_ = false;
 
 public:
-    Jeu(Grille grille, const Regle& regle);
+    Jeu(const Grille& grille, const Regle& regle);
 
     void iterer();
     int iteration() const;

@@ -130,7 +130,7 @@ Ou directement :
 - `RegleConway`, `RegleHighLife` et `Regle3D` appliquent leurs règles respectives via l'interface abstraite `Regle`, indépendante des états.
 - `Grille3D` et `Rendu3D` gèrent la simulation volumique `12 x 12 x 12` et sa projection 3D en SFML pur.
 - `FichierGrille` isole la lecture et l'écriture des fichiers ; le format texte ne contient que les états 0/1.
-- `ModeConsole` et `ModeGraphique` utilisent le modèle sans modifier ses règles ; le mode graphique s'appuie sur SFML et propose l'édition interactive, la bascule du tore et l'outil Obstacle.
+- `ModeConsole` et `ModeGraphique` utilisent le modèle sans modifier ses règles ; l'interface SFML est découpée en composants dédiés (`VueGrille2D` pour le rendu 2D et l'aperçu au survol, `PanneauControle` pour le panneau latéral, `PopUpAccueil` pour la fenêtre d'aide et `StyleUi.h` pour les utilitaires graphiques communs).
 - `Tests` vérifie le modèle et appelle `TestsFichiers`, qui isole les tests de fichiers et de mode console, ainsi que `TestsExtensions`.
 - `TestsExtensions` vérifie le tore, les obstacles, leur réinitialisation, la copie indépendante des cellules et une grande grille parallèle.
 
